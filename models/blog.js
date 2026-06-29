@@ -3,22 +3,21 @@ const mongoose = require('mongoose')
 const blogSchema = new mongoose.Schema({
     title : {
         type: String,
-        minLength: [3, 'The name must have at least 3 characters'],
-        required: [true, 'The name is required']
+        minLength: [3, 'The title must have at least 3 characters'],
+        required: [true, 'The title is required']
     },
     author : {
         type: String,
-        minLength: [3, 'The name must have at least 3 characters'],
-        required: [true, 'The name is required']
+        minLength: [3, 'The author must have at least 3 characters'],
+        required: [true, 'The author is required']
     },
     url : {
         type: String,
-        minLength: [3, 'The name must have at least 3 characters'],
-        required: [true, 'The name is required']
+        required: [true, 'The url is required']
     },
     likes: {
         type: Number,
-        required: [true, 'The phone number required']
+        required: [true, 'The likes property is required']
     }
 })
 
