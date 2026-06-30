@@ -4,14 +4,14 @@ const mongoose = require('mongoose')
 const supertest = require('supertest')
 const app = require('../app')
 const Blog = require('../models/blog')
-const blogTestHelper = require('./blog_api_test_helper');
+const testHelper = require('./test_helper');
 
 const api = supertest(app)
 
 describe('when there is initially some blogs in db', () => {
     beforeEach(async () => {
         await Blog.deleteMany({})
-        await Blog.insertMany(blogTestHelper.blogList)
+        await Blog.insertMany(testHelper.blogList)
     })
 
 
@@ -24,7 +24,7 @@ describe('when there is initially some blogs in db', () => {
 
     test('there are two blogs', async () => {
         const response = await api.get('/api/blogs')
-        assert.strictEqual(response.body.length, blogTestHelper.blogList.length)
+        assert.strictEqual(response.body.length, testHelper.blogList.length)
     })
 
     test('include property id', async () => {
@@ -36,7 +36,7 @@ describe('when there is initially some blogs in db', () => {
 
     describe('viewing a specific blog', async () => {
         test('succeeds when data is equal', async () => {
-            const blogsInDB = await blogTestHelper.blogsInDb()
+            const blogsInDB = await testHelper.blogsInDb()
             const blog = blogsInDB[blogsInDB.length - 1];
 
             const response = await api.get(`/api/blogs/${blog.id}`)
@@ -47,7 +47,7 @@ describe('when there is initially some blogs in db', () => {
         })
 
         test('fails with statuscode 404 if the blog does not exist', async () => {
-            const blogId = await blogTestHelper.nonExistingId();
+            const blogId = await testHelper.nonExistingId();
 
             await api.get(`/api/blogs/${blogId}`)
                 .expect(404);
@@ -69,9 +69,9 @@ describe('when there is initially some blogs in db', () => {
                 .expect('Content-Type', /application\/json/)
 
 
-            const blogsInDB = await blogTestHelper.blogsInDb()
+            const blogsInDB = await testHelper.blogsInDb()
 
-            assert.strictEqual(blogsInDB.length, blogTestHelper.blogList.length + 1)
+            assert.strictEqual(blogsInDB.length, testHelper.blogList.length + 1)
 
             const titles = blogsInDB.map((b) => b.title)
             assert(titles.includes('Node test'))
@@ -89,14 +89,14 @@ describe('when there is initially some blogs in db', () => {
                 .expect(201)
                 .expect('Content-Type', /application\/json/)
 
-            const blogsInDB = await blogTestHelper.blogsInDb()
+            const blogsInDB = await testHelper.blogsInDb()
             const lastBlog = blogsInDB.filter(b => b.title === "HTML is easy");
 
             assert.strictEqual(lastBlog[0].likes, 0)
         })
 
         test('blog without title or url is not added', async () => {
-            const blogs = await blogTestHelper.blogsInDb()
+            const blogs = await testHelper.blogsInDb()
 
             let newBlog = {
                 author: "John Doe",
@@ -106,7 +106,7 @@ describe('when there is initially some blogs in db', () => {
 
             await api.post('/api/blogs').send(newBlog).expect(400)
 
-            let currentBlogs = await blogTestHelper.blogsInDb()
+            let currentBlogs = await testHelper.blogsInDb()
 
             assert.strictEqual(blogs.length, currentBlogs.length)
 
@@ -118,7 +118,7 @@ describe('when there is initially some blogs in db', () => {
 
             await api.post('/api/blogs').send(newBlog).expect(400)
 
-            currentBlogs = await blogTestHelper.blogsInDb()
+            currentBlogs = await testHelper.blogsInDb()
 
             assert.strictEqual(blogs.length, currentBlogs.length)
         })
@@ -126,12 +126,12 @@ describe('when there is initially some blogs in db', () => {
 
     describe('delete a blog', () => {
         test('delete a blog successfully', async () => {
-            let blogs = await blogTestHelper.blogsInDb()
+            let blogs = await testHelper.blogsInDb()
             let blog = blogs[blogs.length - 1];
 
             await api.delete(`/api/blogs/${blog.id}`).expect(204)
 
-            let currentBlogs = await blogTestHelper.blogsInDb()
+            let currentBlogs = await testHelper.blogsInDb()
 
             const titles = currentBlogs.map((b) => b.title)
             assert(!titles.includes(blog.title))
@@ -142,7 +142,7 @@ describe('when there is initially some blogs in db', () => {
 
     describe('update a blog', () => {
         test('update total likes', async () => {
-            let blogs = await blogTestHelper.blogsInDb();
+            let blogs = await testHelper.blogsInDb();
             let blog = blogs[blogs.length - 1];
 
             const response = await api.put(`/api/blogs/${blog.id}`).send({likes: 100}).expect(200);
