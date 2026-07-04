@@ -18,6 +18,10 @@ const blogSchema = new mongoose.Schema({
     likes: {
         type: Number,
         required: [true, 'The likes property is required']
+    },
+    user: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User'
     }
 })
 
