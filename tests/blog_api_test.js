@@ -5,6 +5,8 @@ const supertest = require('supertest')
 const app = require('../app')
 const Blog = require('../models/blog')
 const testHelper = require('./test_helper');
+const User = require("../models/user");
+const bcrypt = require("bcrypt");
 
 const api = supertest(app)
 
@@ -12,6 +14,11 @@ describe('when there is initially some blogs in db', () => {
     beforeEach(async () => {
         await Blog.deleteMany({})
         await Blog.insertMany(testHelper.blogList)
+
+        await User.deleteMany({})
+        const passwordHash = await bcrypt.hash('password', 10)
+        const user = new User({name: 'Root',  username: 'root', passwordHash })
+        await user.save()
     })
 
 
@@ -56,6 +63,8 @@ describe('when there is initially some blogs in db', () => {
 
     describe('adding a new blog', () => {
         test('a new blog can be added ', async () => {
+            const authToken = await testHelper.loginUser("root", "password")
+
             const newBlog = {
                 title: "Node test",
                 author: "John Doe",
@@ -64,6 +73,7 @@ describe('when there is initially some blogs in db', () => {
             }
 
             await api.post('/api/blogs')
+                .set('Authorization', `Bearer ${authToken}`)
                 .send(newBlog)
                 .expect(201)
                 .expect('Content-Type', /application\/json/)
@@ -78,6 +88,8 @@ describe('when there is initially some blogs in db', () => {
         })
 
         test('property likes equal 0', async () => {
+            const authToken = await testHelper.loginUser("root", "password")
+
             const newBlog = {
                 title: "HTML is easy",
                 author: "John Doe",
@@ -85,6 +97,7 @@ describe('when there is initially some blogs in db', () => {
             }
 
             await api.post('/api/blogs')
+                .set('Authorization', `Bearer ${authToken}`)
                 .send(newBlog)
                 .expect(201)
                 .expect('Content-Type', /application\/json/)
@@ -96,6 +109,8 @@ describe('when there is initially some blogs in db', () => {
         })
 
         test('blog without title or url is not added', async () => {
+            const authToken = await testHelper.loginUser("root", "password")
+
             const blogs = await testHelper.blogsInDb()
 
             let newBlog = {
@@ -104,7 +119,10 @@ describe('when there is initially some blogs in db', () => {
                 likes: 10
             }
 
-            await api.post('/api/blogs').send(newBlog).expect(400)
+            await api.post('/api/blogs')
+                .set('Authorization', `Bearer ${authToken}`)
+                .send(newBlog)
+                .expect(400)
 
             let currentBlogs = await testHelper.blogsInDb()
 
@@ -116,20 +134,54 @@ describe('when there is initially some blogs in db', () => {
                 likes: 10
             }
 
-            await api.post('/api/blogs').send(newBlog).expect(400)
+            await api.post('/api/blogs')
+                .set('Authorization', `Bearer ${authToken}`)
+                .send(newBlog).expect(400)
 
             currentBlogs = await testHelper.blogsInDb()
 
             assert.strictEqual(blogs.length, currentBlogs.length)
         })
+
+        test('adding a blog fails with status code 401 if the token is not present', async () => {
+            const newBlog = {
+                title: "API blog test",
+                author: "John Doe",
+                url: "https://website.com/",
+                likes: 5,
+            }
+
+            await api.post('/api/blogs')
+                .send(newBlog)
+                .expect(401)
+                .expect('Content-Type', /application\/json/)
+        })
     });
 
     describe('delete a blog', () => {
         test('delete a blog successfully', async () => {
+            const authToken = await testHelper.loginUser("root", "password")
+
+            const newBlog = {
+                title: "API blog test",
+                author: "John Doe",
+                url: "https://website.com/",
+                likes: 5,
+            }
+
+            await api.post('/api/blogs')
+                .set('Authorization', `Bearer ${authToken}`)
+                .send(newBlog)
+                .expect(201)
+                .expect('Content-Type', /application\/json/)
+
             let blogs = await testHelper.blogsInDb()
             let blog = blogs[blogs.length - 1];
 
-            await api.delete(`/api/blogs/${blog.id}`).expect(204)
+            await api
+                .delete(`/api/blogs/${blog.id}`)
+                .set('Authorization', `Bearer ${authToken}`)
+                .expect(204)
 
             let currentBlogs = await testHelper.blogsInDb()
 

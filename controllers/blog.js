@@ -20,7 +20,7 @@ blogRouter.post('/', async (request, response) => {
     const body = request.body;
 
     if (!request.user) {
-        return response.status(400).json({ error: 'UserId missing or not valid' })
+        return response.status(401).json({ error: 'UserId missing or not valid' })
     }
 
     const user = request.user;
@@ -57,7 +57,7 @@ blogRouter.put('/:id', async (request, response, next) => {
 
 blogRouter.delete('/:id', async (request, response, next) => {
     if (!request.user) {
-        return response.status(400).json({ error: 'UserId missing or not valid' })
+        return response.status(401).json({ error: 'UserId missing or not valid' })
     }
 
     const user = request.user;

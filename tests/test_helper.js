@@ -40,9 +40,26 @@ const usersInDb = async () => {
     return users.map(user => user.toJSON())
 }
 
+const loginUser = async (user, password) => {
+    const app = require("../app");
+    const supertest = require('supertest')
+    const api = supertest(app)
+
+    const loginData = {
+        "username": user,
+        "password": password
+    };
+    const userLogin = await api.post('/api/login')
+        .send(loginData)
+
+    return userLogin.body.token;
+}
+
+
 module.exports = {
     blogList,
     nonExistingId,
     blogsInDb,
     usersInDb,
+    loginUser
 }
