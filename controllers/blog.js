@@ -1,5 +1,6 @@
 const blogRouter = require('express').Router()
 const Blog = require("../models/blog");
+const User = require("../models/user");
 
 
 blogRouter.get('/', async (request, response) => {
@@ -41,16 +42,29 @@ blogRouter.post('/', async (request, response) => {
 })
 
 blogRouter.put('/:id', async (request, response, next) => {
-    const { likes } = request.body
+    const { title, author, url, likes, user} = request.body
+    const blogId = request.params.id;
 
-    const blog = await Blog.findById(request.params.id);
+    if (!request.user) {
+        return response.status(401).json({ error: 'UserId missing or not valid' })
+    }
+
+    const blog = await Blog.findById(blogId);
 
     if (!blog) {
         return response.status(404).end();
     }
 
+    blog.title = title;
+    blog.author = author;
+    blog.url = url;
     blog.likes = likes;
-    const updatedBlog = await blog.save();
+    if (user) {
+        blog.user = user;
+    }
+
+    await blog.save();
+    const updatedBlog = await Blog.findById(blogId).populate('user', { username: 1, name: 1 });
 
     response.json(updatedBlog);
 })

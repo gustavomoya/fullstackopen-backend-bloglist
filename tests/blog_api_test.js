@@ -197,7 +197,16 @@ describe('when there is initially some blogs in db', () => {
             let blogs = await testHelper.blogsInDb();
             let blog = blogs[blogs.length - 1];
 
-            const response = await api.put(`/api/blogs/${blog.id}`).send({likes: 100}).expect(200);
+            const updatedBlog = {
+                ...blog,
+                likes: 100,
+            }
+
+            const authToken = await testHelper.loginUser("root", "password")
+
+            const response = await api.put(`/api/blogs/${updatedBlog.id}`)
+                .set('Authorization', `Bearer ${authToken}`)
+                .send(updatedBlog).expect(200);
 
             assert.strictEqual(response.body.likes, 100)
         })
